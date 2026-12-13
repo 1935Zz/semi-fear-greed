@@ -169,6 +169,18 @@ def market_status(now: pd.Timestamp | None = None) -> dict:
             "open": open_.isoformat(), "close": close.isoformat()}
 
 
+def close_time_iso(date_str: str) -> str | None:
+    """返回指定交易日纽交所的真实收盘时刻（ISO 格式），用于非盘中时准确显示收盘时间。"""
+    try:
+        import pandas_market_calendars as mcal
+        sched = mcal.get_calendar("NYSE").schedule(start_date=date_str, end_date=date_str)
+        if not sched.empty:
+            return sched.iloc[0]["market_close"].isoformat()
+    except Exception:
+        pass
+    return None
+
+
 def fetch_cnn() -> dict | None:
     try:
         r = requests.get(CNN_URL, headers=CNN_HEADERS, timeout=20)
@@ -690,9 +702,11 @@ def build_payload(raws, scores, specs, extra, cnn, putcall, putcall_date, market
     score = round(float(idx.iloc[-1]), 1)
     semi_score = round(float(semi.iloc[-1]), 1) if pd.notna(semi.iloc[-1]) else None
     macro_score = round(float(macro.iloc[-1]), 1) if pd.notna(macro.iloc[-1]) else None
+    as_of = last.strftime("%Y-%m-%d")
     return {
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-        "as_of": last.strftime("%Y-%m-%d"),
+        "as_of": as_of,
+        "as_of_close": close_time_iso(as_of),
         "score": score,
         "rating": rating(score),
         "semi_index": semi_score,
