@@ -328,38 +328,68 @@ function renderRevCard(d) {
       <a class="diag-link" href="stocks.html">前往个股看盘查看完整盈利修正 →</a>
     </article>`;
   }
-  const b30 = rev.breadth30;
-  const chg90 = rev.weighted && rev.weighted.length ? (rev.weighted[rev.weighted.length - 1] / 100 - 1) : null;
+  const b30 = rev.breadth30, b7 = rev.breadth7;
+  const b7Valid = b7 != null && ((rev.up7 ?? 0) + (rev.down7 ?? 0) >= 10);
+  const w = rev.weighted;
+  // 二阶导（边际变化）：对比近 30 天加权 EPS 涨幅与前 60 天折合月均涨幅
+  const pace30 = (w && w.length >= 5 && w[2] > 0) ? (w[4] / w[2] - 1) : null;
+  const prevPace30 = (w && w.length >= 5 && w[0] > 0 && w[2] > 0) ? (Math.sqrt(w[2] / w[0]) - 1) : null;
+  const accel = (pace30 != null && prevPace30 != null) ? (pace30 - prevPace30) : null;
   const fgi = d.score;
-  let combo = "情绪与预期中性", tone = "neu", desc = "";
-  if (b30 != null) {
-    const revUp = b30 >= 0.15, revDn = b30 <= -0.15;
-    if (fgi < 35 && revUp) {
-      combo = "恐慌 × 盈利上修"; tone = "pos";
-      desc = "交易情绪处于恐慌区，但卖方对下一财年 EPS 仍以上调为主，更偏情绪错杀特征。";
-    } else if (fgi < 35 && revDn) {
-      combo = "恐慌 × 盈利下修"; tone = "neg";
-      desc = "交易情绪恐慌的同时，行业盈利预期也在下修，处于情绪与业绩共振承压期。";
-    } else if (fgi >= 65 && revUp) {
-      combo = "贪婪 × 盈利上修"; tone = "pos";
-      desc = "情绪高涨有盈利上修支撑，属于景气顺周期共振阶段。";
-    } else if (fgi >= 65 && revDn) {
-      combo = "贪婪 × 盈利走弱"; tone = "neg";
-      desc = "股价情绪偏热但分析师盈利预期转弱，需留意情绪跑在基本面前的背离。";
-    } else {
-      combo = revUp ? "预期偏上修" : revDn ? "预期偏下修" : "预期分化拉锯";
-      tone = revUp ? "pos" : revDn ? "neg" : "neu";
-      desc = `近 30 天 16 家核心公司共上调 ${rev.up30 ?? 0} 次、下调 ${rev.down30 ?? 0} 次（净上调 ${rev.net_up ?? 0} 家，净下调 ${rev.net_down ?? 0} 家）。`;
-    }
+
+  let stage = "预期分化", tone = "neu", desc = "";
+  const revUp = b30 != null && b30 >= 0.15;
+  const revDn = b30 != null && b30 <= -0.15;
+  const slowUp = revUp && accel != null && accel <= -0.005;
+  const crowdedUp = revUp && b30 >= 0.60 && slowUp;
+  const slowDn = revDn && ((accel != null && accel >= 0.005) || (b7Valid && b7 - b30 >= 0.15));
+
+  if (crowdedUp) {
+    stage = "上修拥挤 · 斜率放缓"; tone = "neu";
+    desc = `卖方共识高度一致上调，但近 30 天预期涨幅已弱于前 60 天月均，高位一致预期打满后需留意增速放缓带来的估值消化。`;
+  } else if (slowUp) {
+    stage = "上修放缓"; tone = "neu";
+    desc = `近 30 天仍以上调为主，但预期上修幅度较前 60 天月均收窄（${fmtPct(pace30, 1)} vs ${fmtPct(prevPace30, 1)}/月），上行动能边际降温。`;
+  } else if (revUp) {
+    stage = "加速上修"; tone = "pos";
+    desc = `上调广度与斜率同步走强，基本面共识处上行段；需注意分析师修正偏同步/滞后，高一致上修本身不代表之后会持续加速。`;
+  } else if (slowDn) {
+    stage = "下修放缓 · 关注钝化"; tone = "neu";
+    desc = `仍处下修区间，但下修斜率已较前 60 天收窄（或近 7 天广度回升）；半导体周期底部常出现在下修尾声，重点观察股价是否对利空钝化。`;
+  } else if (revDn) {
+    stage = "加速下修"; tone = "neg";
+    desc = `下修广度偏深且斜率未见收窄，仍处业绩下调段；下修未必一直恶化，但左侧通常等待下修放缓或股价不再创新低确认。`;
+  } else if (b7Valid && b7 >= 0.20) {
+    stage = "分歧转暖"; tone = "pos";
+    desc = `近 30 天上下调基本均衡，但近 7 天上调占比明显抬升，留意基本面预期是否由分歧转向改善。`;
+  } else if (b7Valid && b7 <= -0.20) {
+    stage = "分歧转弱"; tone = "neg";
+    desc = `近 30 天整体分化，但近 7 天下调次数增多，短期盈利预期边际承压。`;
+  } else {
+    stage = "预期分化"; tone = "neu";
+    desc = `近 30 天 16 家核心公司共上调 ${rev.up30 ?? 0} 次、下调 ${rev.down30 ?? 0} 次，盈利预期整体拉锯。`;
   }
+
+  // 叠加当前恐慌贪婪区间的客观对照
+  let cross = "";
+  if (fgi < 35) {
+    if (revUp) cross = "当前情绪处于恐慌区而盈利仍在上修，情绪明显跑在基本面下修之前。";
+    else if (slowDn) cross = "当前情绪恐慌叠加下修边际放缓，已具备周期冰点观察特征。";
+    else if (revDn) cross = "当前情绪恐慌且盈利仍在加速下修，处于情绪与业绩共振寻底阶段。";
+  } else if (fgi >= 65) {
+    if (crowdedUp || slowUp) cross = "当前情绪偏热而上修斜率已放缓，留意一致预期见顶风险。";
+    else if (revUp) cross = "当前情绪与盈利上修同步偏高，顺周期动量仍在但赔率需结合预期拥挤度评估。";
+    else if (revDn) cross = "当前情绪偏热但盈利预期已转下修，股价与基本面共识出现背离。";
+  }
+
   return `<article class="panel diag-card" id="rev-card">
-    <div class="diag-head"><h3>基本面温度计（EPS 预期修正）</h3>${badge(combo, tone)}</div>
+    <div class="diag-head"><h3>基本面温度计（EPS 预期修正）</h3>${badge(stage, tone)}</div>
     <div class="diag-metrics">
-      <span>30 日修正广度 <b class="${b30 >= 0 ? "up" : "down"}">${fmtPct(b30, 0)}</b></span>
+      <span>30日/7日广度 <b class="${(b30 ?? 0) >= 0 ? "up" : "down"}">${fmtPct(b30, 0)}</b><b> / ${fmtPct(b7, 0)}</b></span>
+      ${pace30 != null && prevPace30 != null ? `<span>30日斜率 vs 前60日月均 <b class="${pace30 >= 0 ? "up" : "down"}">${fmtPct(pace30, 1)}</b><b> vs ${fmtPct(prevPace30, 1)}</b></span>` : ""}
       <span>净上调/下调 <b>${rev.net_up ?? "—"} / ${rev.net_down ?? "—"} 家</b></span>
-      ${chg90 != null ? `<span>90 日加权预期 <b class="${chg90 >= 0 ? "up" : "down"}">${fmtPct(chg90, 1)}</b></span>` : ""}
     </div>
-    <p class="diag-desc">${esc(desc)}</p>
+    <p class="diag-desc">${esc(desc)}${cross ? " " + esc(cross) : ""}</p>
     <a class="diag-link" href="stocks.html">查看 16 家公司盈利修正明细 →</a>
   </article>`;
 }

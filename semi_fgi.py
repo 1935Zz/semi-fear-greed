@@ -643,6 +643,7 @@ def local_revisions() -> dict | None:
             "period": rev.get("period"),
             "breadth30": rev.get("breadth30"), "breadth7": rev.get("breadth7"),
             "up30": rev.get("up30"), "down30": rev.get("down30"),
+            "up7": rev.get("up7"), "down7": rev.get("down7"),
             "net_up": rev.get("net_up"), "net_down": rev.get("net_down"), "net_flat": rev.get("net_flat"),
             "weighted": rev.get("weighted"), "median": rev.get("median"),
             "labels": rev.get("labels"), "n": rev.get("n"),
