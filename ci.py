@@ -49,8 +49,8 @@ def decide(now: pd.Timestamp, force: bool) -> str:
 
 
 def slim(p: dict) -> dict:
-    """网页轮询用的精简版：去掉整段历史和各分项的走势，只留最新一个点，约 6 KB。"""
-    live = {k: v for k, v in p.items() if k != "history"}
+    """网页轮询用的精简版：去掉整段历史、回测表和各分项的走势，只留最新一个点，约 7 KB。"""
+    live = {k: v for k, v in p.items() if k not in ("history", "forward", "events", "revisions")}
     live["components"] = [{k: v for k, v in c.items() if k != "spark"} for c in p["components"]]
     if p.get("cnn"):
         cnn = dict(p["cnn"])
@@ -59,7 +59,13 @@ def slim(p: dict) -> dict:
         cnn["last"] = {"date": last, "value": hist[last]} if last else None
         live["cnn"] = cnn
     h = p["history"]
-    live["last"] = {"date": h["dates"][-1], "index": h["index"][-1], "sox": h["sox"][-1]}
+    live["last"] = {
+        "date": h["dates"][-1],
+        "index": h["index"][-1],
+        "semi": h["semi"][-1],
+        "macro": h["macro"][-1],
+        "sox": h["sox"][-1],
+    }
     return live
 
 

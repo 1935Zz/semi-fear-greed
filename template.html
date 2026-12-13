@@ -24,6 +24,8 @@
   --g: #5598e7;    /* 贪婪 */
   --eg: #1c5cab;   /* 极度贪婪 */
   --cnn: #6250d6;
+  --semi-c: #2b7bb9;
+  --macro-c: #c97a2b;
   --font-display: "Barlow Condensed", "Arial Narrow", "Noto Sans SC", sans-serif;
   --font-body: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -33,6 +35,7 @@
     --bg: #0e1315; --surface: #161d20; --ink: #e8eef0; --ink-2: #a9b6bc; --ink-3: #76848b;
     --line: #2a3539; --grid: #1f282c;
     --ef: #e66767; --f: #e8875a; --n: #6f7a80; --g: #6da7ec; --eg: #3987e5; --cnn: #9085e9;
+    --semi-c: #6da7ec; --macro-c: #e8a45a;
     color-scheme: dark;
   }
 }
@@ -40,6 +43,7 @@
   --bg: #0e1315; --surface: #161d20; --ink: #e8eef0; --ink-2: #a9b6bc; --ink-3: #76848b;
   --line: #2a3539; --grid: #1f282c;
   --ef: #e66767; --f: #e8875a; --n: #6f7a80; --g: #6da7ec; --eg: #3987e5; --cnn: #9085e9;
+  --semi-c: #6da7ec; --macro-c: #e8a45a;
   color-scheme: dark;
 }
 
@@ -97,7 +101,35 @@ header h1 { font-size: clamp(26px, 4vw, 34px); font-weight: 700; letter-spacing:
 .score-big { font-family: var(--font-display); font-weight: 600; font-size: 76px; line-height: 1; letter-spacing: .01em; margin-top: 2px; }
 .score-sub { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
 .score-sub .pill { font-size: 14px; padding: 3px 12px 3px 10px; }
-.gauge-note { color: var(--ink-3); font-size: 12.5px; margin-top: 10px; text-align: center; }
+.gauge-note { color: var(--ink-3); font-size: 12.5px; margin-top: 8px; text-align: center; }
+.sub-bars {
+  width: 100%; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--grid);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px;
+}
+.sub-bar { display: grid; gap: 5px; }
+.sub-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.sub-bar-head b { color: var(--ink); font-size: 17px; font-weight: 600; }
+.mini-track { position: relative; height: 5px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.mini-track i { display: block; height: 100%; border-radius: 3px; background: var(--c); }
+
+/* diagnostics */
+.diag-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.diag-card { display: grid; gap: 10px; align-content: start; padding: 18px; }
+.diag-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.diag-head h3 { font-size: 14.5px; font-weight: 700; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--ink);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+}
+.t-pos { --c: var(--g); } .t-neg { --c: var(--ef); } .t-neu { --c: var(--n); }
+.diag-metrics { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12.5px; color: var(--ink-2); }
+.diag-metrics span { display: inline-flex; align-items: baseline; gap: 5px; }
+.diag-metrics b { color: var(--ink); font-family: var(--font-data); font-weight: 500; font-size: 14px; }
+.diag-desc { font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+.diag-link { font-size: 12.5px; color: var(--g); text-decoration: none; justify-self: start; }
+.diag-link:hover { text-decoration: underline; }
 
 .side { display: grid; gap: 20px; align-content: start; }
 .compare { display: grid; gap: 0; }
@@ -128,6 +160,8 @@ header h1 { font-size: clamp(26px, 4vw, 34px); font-weight: 700; letter-spacing:
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { display: inline-block; width: 16px; height: 2px; background: var(--ink); }
 .legend i.cnn { background: var(--cnn); }
+.legend i.semi { background: var(--semi-c); }
+.legend i.macro { background: var(--macro-c); }
 .legend i.band { height: 10px; width: 10px; border-radius: 2px; background: color-mix(in srgb, var(--c) 30%, transparent); }
 .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); cursor: pointer; }
 .chart-wrap { position: relative; }
@@ -145,6 +179,11 @@ svg .gridline { stroke: var(--grid); stroke-width: 1; }
 .tip .d { font-family: var(--font-data); color: var(--ink); font-weight: 500; }
 
 /* components */
+.comp-group { display: grid; gap: 12px; }
+.comp-group + .comp-group { margin-top: 20px; }
+.group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.group-head h3 { font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.group-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .comps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .comp { display: grid; gap: 10px; align-content: start; padding: 16px; }
 .comp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -162,7 +201,10 @@ svg .gridline { stroke: var(--grid); stroke-width: 1; }
 .comp .desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
 
 /* tables */
-.two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; }
+.tbl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.tbl-head h2 { font-size: 18px; font-weight: 700; }
+.sub-desc { display: block; font-size: 11.5px; color: var(--ink-3); font-family: var(--font-body); font-weight: 400; white-space: normal; }
 .tbl-wrap { overflow-x: auto; margin-top: 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th { text-align: right; font-weight: 500; color: var(--ink-3); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -178,10 +220,10 @@ footer { font-size: 12px; color: var(--ink-3); }
 
 .empty { padding: 60px 20px; text-align: center; color: var(--ink-2); }
 
-@media (max-width: 1000px) { .comps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .comps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .diag-grid { grid-template-columns: 1fr; } }
 @media (max-width: 860px) { .hero, .two { grid-template-columns: 1fr; } }
 @media (max-width: 520px) {
-  .comps { grid-template-columns: 1fr; }
+  .comps, .sub-bars { grid-template-columns: 1fr; }
   .score-big { font-size: 64px; }
   .panel { padding: 16px; }
 }
@@ -209,10 +251,14 @@ function rating(v) {
   if (v < 76) return "greed"; return "extreme_greed";
 }
 const pill = r => r ? `<span class="pill r-${r}">${RATING_CN[r]}</span>` : `<span class="pill r-neutral">—</span>`;
+const badge = (text, tone = "neu") => `<span class="badge t-${tone}">${esc(text)}</span>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sign = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
 const fmt1 = v => v == null ? "—" : (Math.round(v * 10) / 10).toFixed(1);
 const fmt0 = v => v == null ? "—" : String(Math.round(v));
+const fmtPct = (v, digits = 1, withSign = true) => v == null ? "—" : (withSign ? sign((v * 100).toFixed(digits)) : (v * 100).toFixed(digits)) + "%";
+
+let REVISIONS = null;
 
 function fmtRaw(c) {
   const v = c.raw;
@@ -223,7 +269,10 @@ function fmtRaw(c) {
     case "pp_share": return sign((v * 100).toFixed(0)) + "%";
     case "ratio": return v.toFixed(2);
     case "pp": return sign((v * 100).toFixed(1)) + " 个百分点";
-    case "x": return Math.exp(v).toFixed(2) + " 倍";
+    case "x": {
+      const base = Math.exp(v).toFixed(2) + " 倍";
+      return c.raw_sub != null ? `${base} · 流向 ${sign(c.raw_sub.toFixed(2))}` : base;
+    }
     default: return String(v);
   }
 }
@@ -269,6 +318,102 @@ function gaugeSVG(score) {
   return svg;
 }
 
+/* ---------- diagnostics & backtest helpers ---------- */
+function renderRevCard(d) {
+  const rev = REVISIONS || d.revisions;
+  if (!rev) {
+    return `<article class="panel diag-card" id="rev-card">
+      <div class="diag-head"><h3>基本面温度计（EPS 预期修正）</h3>${badge("待加载", "neu")}</div>
+      <p class="diag-desc">${d.stocks_url ? "正在读取 16 家核心半导体公司的盈利预期修正数据…" : "本地尚未缓存个股数据，运行 <span class=\"num\">stocks.py</span> 后可联动展示行业盈利预期修正。"}</p>
+      <a class="diag-link" href="stocks.html">前往个股看盘查看完整盈利修正 →</a>
+    </article>`;
+  }
+  const b30 = rev.breadth30;
+  const chg90 = rev.weighted && rev.weighted.length ? (rev.weighted[rev.weighted.length - 1] / 100 - 1) : null;
+  const fgi = d.score;
+  let combo = "情绪与预期中性", tone = "neu", desc = "";
+  if (b30 != null) {
+    const revUp = b30 >= 0.15, revDn = b30 <= -0.15;
+    if (fgi < 35 && revUp) {
+      combo = "恐慌 × 盈利上修"; tone = "pos";
+      desc = "交易情绪处于恐慌区，但卖方对下一财年 EPS 仍以上调为主，更偏情绪错杀特征。";
+    } else if (fgi < 35 && revDn) {
+      combo = "恐慌 × 盈利下修"; tone = "neg";
+      desc = "交易情绪恐慌的同时，行业盈利预期也在下修，处于情绪与业绩共振承压期。";
+    } else if (fgi >= 65 && revUp) {
+      combo = "贪婪 × 盈利上修"; tone = "pos";
+      desc = "情绪高涨有盈利上修支撑，属于景气顺周期共振阶段。";
+    } else if (fgi >= 65 && revDn) {
+      combo = "贪婪 × 盈利走弱"; tone = "neg";
+      desc = "股价情绪偏热但分析师盈利预期转弱，需留意情绪跑在基本面前的背离。";
+    } else {
+      combo = revUp ? "预期偏上修" : revDn ? "预期偏下修" : "预期分化拉锯";
+      tone = revUp ? "pos" : revDn ? "neg" : "neu";
+      desc = `近 30 天 16 家核心公司共上调 ${rev.up30 ?? 0} 次、下调 ${rev.down30 ?? 0} 次（净上调 ${rev.net_up ?? 0} 家，净下调 ${rev.net_down ?? 0} 家）。`;
+    }
+  }
+  return `<article class="panel diag-card" id="rev-card">
+    <div class="diag-head"><h3>基本面温度计（EPS 预期修正）</h3>${badge(combo, tone)}</div>
+    <div class="diag-metrics">
+      <span>30 日修正广度 <b class="${b30 >= 0 ? "up" : "down"}">${fmtPct(b30, 0)}</b></span>
+      <span>净上调/下调 <b>${rev.net_up ?? "—"} / ${rev.net_down ?? "—"} 家</b></span>
+      ${chg90 != null ? `<span>90 日加权预期 <b class="${chg90 >= 0 ? "up" : "down"}">${fmtPct(chg90, 1)}</b></span>` : ""}
+    </div>
+    <p class="diag-desc">${esc(desc)}</p>
+    <a class="diag-link" href="stocks.html">查看 16 家公司盈利修正明细 →</a>
+  </article>`;
+}
+
+function renderBacktestTable(d) {
+  const wrap = document.getElementById("bt-body");
+  const note = document.getElementById("bt-note");
+  if (!wrap) return;
+  const tab = state.btTab;
+  if (tab === "events") {
+    const evs = d.events || [];
+    wrap.innerHTML = `<table>
+      <thead><tr><th>独立拐点事件（冷却期 20 日）</th><th>次数</th><th>21日均值 / 胜率</th><th>21日最大回撤</th><th>63日均值 / 胜率</th><th>63日跑赢 SPY</th></tr></thead>
+      <tbody>${evs.map(e => `<tr>
+        <td><b>${esc(e.name)}</b><span class="sub-desc">${esc(e.desc)}</span></td>
+        <td>${e.count}</td>
+        <td class="${(e.h21.mean ?? 0) >= 0 ? "" : "down"}">${fmtPct(e.h21.mean)} / ${fmtPct(e.h21.win_rate, 0, false)}</td>
+        <td class="down">${fmtPct(e.h21.avg_mdd)}</td>
+        <td class="${(e.h63.mean ?? 0) >= 0 ? "" : "down"}">${fmtPct(e.h63.mean)} / ${fmtPct(e.h63.win_rate, 0, false)}</td>
+        <td class="${(e.h63.excess_spy ?? 0) >= 0 ? "up" : "down"}">${fmtPct(e.h63.excess_spy)}</td>
+      </tr>`).join("")}</tbody>
+    </table>`;
+    note.textContent = `统计区间 ${d.history.dates[0]} 至今。同类拐点事件间隔至少 20 个交易日才重复计数，避免相邻交易日高度重叠；可对比「进入极恐」与「重回 25 拐头」及「进入极贪」与「高位退潮」的胜率与超额差异。`;
+    return;
+  }
+  const rows = Array.isArray(d.forward) ? d.forward : (d.forward?.[tab] || []);
+  const hLabel = { "21": "21 个交易日（约 1 个月）", "63": "63 个交易日（约 3 个月）", "126": "126 个交易日（约 6 个月）" }[tab] || `${tab} 个交易日`;
+  wrap.innerHTML = `<table>
+    <thead><tr><th>指数区间</th><th>日数</th><th>平均涨跌</th><th>中位数</th><th>上涨概率</th><th>平均最大回撤</th><th>跑赢 SPY</th></tr></thead>
+    <tbody>${rows.map(f => `<tr><td>${pill(f.rating)}</td><td>${f.days}</td>
+      <td class="${(f.mean ?? 0) >= 0 ? "" : "down"}">${fmtPct(f.mean)}</td>
+      <td>${fmtPct(f.median)}</td>
+      <td>${fmtPct(f.win_rate, 0, false)}</td>
+      <td class="down">${fmtPct(f.avg_mdd)}</td>
+      <td class="${(f.excess_spy ?? 0) >= 0 ? "up" : "down"}">${fmtPct(f.excess_spy)}</td></tr>`).join("")}</tbody>
+  </table>`;
+  note.textContent = `统计区间 ${d.history.dates[0]} 至今，持有期 ${hLabel}。半导体具强动量特征：极度贪婪短线常延续主升，极度恐慌短线回撤大、但 3 个月维度的修复与跑赢 SPY 幅度最显著。`;
+}
+
+function compCardHTML(c) {
+  return `<article class="panel comp">
+    <div class="comp-head"><h3>${esc(c.name)}</h3><span class="cnn-name">${esc(c.cnn)}</span></div>
+    <div class="comp-score"><span class="v num">${fmt0(c.score)}</span>${pill(c.rating)}</div>
+    <div class="track" aria-hidden="true">
+      ${ZONES.map(z => `<span class="r-${z.key}" style="flex:${z.to - z.from}"></span>`).join("")}
+      <i class="mark" style="left:${c.score ?? 50}%"></i>
+    </div>
+    <div class="raw"><span>${esc(c.label)}</span><span class="num">${fmtRaw(c)}</span></div>
+    <svg class="spark" data-key="${c.key}" aria-label="${esc(c.name)} 近一年得分"></svg>
+    <div class="spark-cap"><span>一年前</span><span>一周前 ${fmt0(c.week_ago)}</span></div>
+    <p class="desc">${esc(c.desc)}</p>
+  </article>`;
+}
+
 /* ---------- layout ---------- */
 function render() {
   const app = document.getElementById("app");
@@ -279,16 +424,22 @@ function render() {
   const d = DATA;
   const soxChg = d.sox_chg * 100;
   const cnn = d.cnn;
+  const diag = d.diagnostics;
   const gapTxt = cnn ? (() => {
     const g = Math.round(d.score - cnn.score);
     if (Math.abs(g) < 3) return "半导体情绪与大盘基本一致。";
     return `半导体比大盘${g < 0 ? "更恐慌" : "更贪婪"} <b class="num">${Math.abs(g)}</b> 点。`;
   })() : "";
 
+  const semiComps = d.components.filter(c => c.group === "semi");
+  const macroComps = d.components.filter(c => c.group === "macro");
+  const activeCount = d.params.active_constituents ? d.params.active_constituents.length : d.params.constituents.length;
+  const totalCount = d.params.constituents.length;
+
   app.innerHTML = `
   <header>
     <div>
-      <div class="eyebrow">US Semiconductors · Fear &amp; Greed</div>
+      <div class="eyebrow">US Semiconductors · Fear &amp; Greed v3</div>
       <h1>半导体恐慌贪婪指数</h1>
     </div>
     <div class="meta">
@@ -318,6 +469,28 @@ function render() {
     </div>
   </section>
 
+  ${diag ? `
+  <section class="diag-grid">
+    <article class="panel diag-card">
+      <div class="diag-head"><h3>情绪拐点与动量</h3>${badge(diag.trend.state, diag.trend.tone)}</div>
+      <div class="diag-metrics">
+        <span>5 日变化 <b class="${diag.trend.delta_5d >= 0 ? "up" : "down"}">${sign(diag.trend.delta_5d.toFixed(1))}</b></span>
+        <span>20 日区间 <b>${fmt0(diag.trend.min_20d)}–${fmt0(diag.trend.max_20d)}</b></span>
+        <span>内外分化 <b>${esc(diag.divergence.state)}</b></span>
+      </div>
+      <p class="diag-desc">${esc(diag.trend.desc)} ${esc(diag.divergence.desc)}</p>
+    </article>
+    <article class="panel diag-card">
+      <div class="diag-head"><h3>板块结构与抱团度</h3>${badge(diag.structure.state, diag.structure.tone)}</div>
+      <div class="diag-metrics">
+        <span>等权中位数 vs SOX (20日) <b class="${(diag.structure.dispersion ?? 0) >= 0 ? "up" : "down"}">${fmtPct(diag.structure.dispersion, 1)}</b></span>
+        <span>站上 50 日均线 <b>${fmtPct(diag.structure.above_ma50, 0, false)}</b></span>
+      </div>
+      <p class="diag-desc">${esc(diag.structure.desc)}</p>
+    </article>
+    ${renderRevCard(d)}
+  </section>` : ""}
+
   <section class="panel history">
     <div class="section-head">
       <h2>指数走势</h2>
@@ -326,12 +499,15 @@ function render() {
           ${[[91, "3 个月"], [365, "1 年"], [1095, "3 年"], [0, "全部"]].map(([n, t]) =>
             `<button type="button" data-days="${n}" aria-pressed="${state.days === n}">${t}</button>`).join("")}
         </div>
+        <label class="toggle"><input type="checkbox" id="show-sub" ${state.showSub ? "checked" : ""}> 行业 / 宏观子指数</label>
         ${cnn ? `<label class="toggle"><input type="checkbox" id="show-cnn" ${state.showCnn ? "checked" : ""}> 叠加 CNN 指数</label>` : ""}
       </div>
     </div>
     <div class="legend">
-      <span><i></i>半导体指数</span>
-      ${cnn ? `<span id="lg-cnn"><i class="cnn"></i>CNN 指数（大盘，仅近一年）</span>` : ""}
+      <span><i></i>综合指数</span>
+      <span id="lg-semi" ${state.showSub ? "" : "hidden"}><i class="semi"></i>半导体内部</span>
+      <span id="lg-macro" ${state.showSub ? "" : "hidden"}><i class="macro"></i>宏观环境</span>
+      ${cnn ? `<span id="lg-cnn"><i class="cnn"></i>CNN 大盘（仅近一年）</span>` : ""}
       ${ZONES.map(z => `<span class="r-${z.key}"><i class="band"></i>${RATING_CN[z.key]}</span>`).join("")}
     </div>
     <div class="chart-wrap" id="hist">
@@ -344,71 +520,95 @@ function render() {
   </section>
 
   <section>
-    <div class="section-head" style="margin-bottom:14px">
-      <h2>8 个分项</h2>
-      <p>每项按过去两年的分布打分，50 为两年均值；综合指数为等权平均。</p>
+    <div class="section-head" style="margin-bottom:16px">
+      <h2>8 个分项（行业内部 4 项 + 宏观环境 4 项）</h2>
+      <p>每项按过去两年（504 个交易日）滚动分位数打分，50 为两年中位数；综合指数为 8 项等权平均。</p>
     </div>
-    <div class="comps" id="comps"></div>
+    <div class="comp-group">
+      <div class="group-head">
+        <h3><i class="group-dot" style="background:var(--semi-c)"></i>半导体内部情绪</h3>
+        <span>子指数 <b class="num">${fmt1(d.semi_index)}</b> ${pill(d.semi_rating)}</span>
+      </div>
+      <div class="comps">${semiComps.map(compCardHTML).join("")}</div>
+    </div>
+    <div class="comp-group">
+      <div class="group-head">
+        <h3><i class="group-dot" style="background:var(--macro-c)"></i>宏观与跨资产情绪</h3>
+        <span>子指数 <b class="num">${fmt1(d.macro_index)}</b> ${pill(d.macro_rating)}</span>
+      </div>
+      <div class="comps">${macroComps.map(compCardHTML).join("")}</div>
+    </div>
   </section>
 
   <section class="two">
     <div class="panel">
-      <div class="section-head"><h2>各情绪区间之后一个月的 SOX 表现</h2></div>
-      <div class="tbl-wrap"><table>
-        <thead><tr><th>指数区间</th><th>交易日数</th><th>平均涨跌</th><th>中位数</th><th>上涨概率</th></tr></thead>
-        <tbody>${d.forward.map(f => `<tr><td>${pill(f.rating)}</td><td>${f.days}</td>
-          <td class="${f.mean >= 0 ? "" : "down"}">${f.mean == null ? "—" : sign((f.mean * 100).toFixed(1)) + "%"}</td>
-          <td>${f.median == null ? "—" : sign((f.median * 100).toFixed(1)) + "%"}</td>
-          <td>${f.win_rate == null ? "—" : (f.win_rate * 100).toFixed(0) + "%"}</td></tr>`).join("")}</tbody>
-      </table></div>
-      <p class="note">统计区间 ${d.history.dates[0]} 至今，持有期 21 个交易日，按当日收盘的指数分区。样本只覆盖一轮半导体周期，区间之间的天数重叠严重，只能看方向，不能当作交易信号。</p>
+      <div class="tbl-head">
+        <h2>历史回测与拐点统计</h2>
+        <div class="seg" role="group" aria-label="回测维度" id="bt-tabs">
+          ${[["21", "1 个月"], ["63", "3 个月"], ["126", "6 个月"], ["events", "拐点事件"]].map(([k, t]) =>
+            `<button type="button" data-tab="${k}" aria-pressed="${state.btTab === k}">${t}</button>`).join("")}
+        </div>
+      </div>
+      <div class="tbl-wrap" id="bt-body"></div>
+      <p class="note" id="bt-note"></p>
     </div>
     <div class="panel">
-      <div class="section-head"><h2>期权 Put/Call 快照</h2></div>
+      <div class="section-head"><h2>期权情绪快照</h2></div>
       ${Object.keys(d.putcall || {}).length ? `
       <div class="tbl-wrap"><table>
-        <thead><tr><th>标的</th><th>Put 成交</th><th>Call 成交</th><th>P/C 成交比</th><th>P/C 持仓比</th></tr></thead>
+        <thead><tr><th>标的</th><th>张数 P/C</th><th>权利金 P/C</th><th>持仓 P/C</th><th>30D 平值 IV</th><th>5% 偏度</th></tr></thead>
         <tbody>${Object.entries(d.putcall).map(([t, v]) => `<tr><td class="num">${t}</td>
-          <td>${v.put_volume.toLocaleString()}</td><td>${v.call_volume.toLocaleString()}</td>
-          <td>${v.volume_ratio ?? "—"}</td><td>${v.oi_ratio ?? "—"}</td></tr>`).join("")}</tbody>
+          <td>${v.volume_ratio != null ? Number(v.volume_ratio).toFixed(2) : "—"}</td>
+          <td>${v.premium_ratio != null ? Number(v.premium_ratio).toFixed(2) : "—"}</td>
+          <td>${v.oi_ratio != null ? Number(v.oi_ratio).toFixed(2) : "—"}</td>
+          <td>${v.atm_iv != null ? (Number(v.atm_iv) * 100).toFixed(1) + "%" : "—"}</td>
+          <td>${v.iv_skew != null ? sign((Number(v.iv_skew) * 100).toFixed(1)) + "pp" : "—"}</td></tr>`).join("")}</tbody>
       </table></div>` : `<p class="note">本次运行跳过了期权数据。</p>`}
-      <p class="note">${d.putcall_date ? `快照日期 ${d.putcall_date}，每个交易日收盘后更新一次。` : ""}取最近 6 个到期日合计。行业 ETF 的期权以机构对冲为主，P/C 比常年高于 1，单日数值无法直接判断情绪，所以不计入指数。快照每天记入 data/putcall_log.csv，积累一年后可作为分项。</p>
+      <p class="note">${d.putcall_date ? `快照日期 ${d.putcall_date}，收盘后更新。` : ""}P/C 取近 6 个到期日合计（权利金口径避免低价虚值末日期权扭曲）；平值 IV 与 5% 偏度（OTM Put IV − Call IV）取最接近 30 天到期链。日志持续记入 data/putcall_log.csv，满一年后可升级为半导体专属期权分项。</p>
     </div>
   </section>
 
   <section class="panel method">
-    <h2>编制方法</h2>
+    <h2>编制方法（v3）</h2>
     <ol>
-      <li><b>分项对应 CNN。</b>CNN 的 7 个分项（动能、股价强度、广度、Put/Call、波动率、避险需求、垃圾债需求）逐一换成半导体板块的数据，另加半导体特有的 SOXL/SOXS 杠杆资金。Put/Call 因 Yahoo 缺少期权历史，改用同样反映期权定价的 VIX 期限结构。</li>
-      <li><b>成分股 ${d.params.constituents.length} 只。</b>${d.params.constituents.join("、")}。上市不足 48 个交易日的股票不参与新高新低统计。</li>
-      <li><b>标准化。</b>每个分项取过去 ${d.params.z_window} 个交易日的均值和标准差算 z 值，再用正态分布函数映射到 0–100。波动率和期权情绪方向相反，数值越高分数越低。用两年而不是一年窗口，是因为动能这类慢变量在一年窗口下有 1/4 的天数顶格，读数改善时分数几乎不动。</li>
-      <li><b>综合。</b>8 个分项等权平均，至少 6 项有值才出数。分档沿用 CNN：0–24 极度恐慌，25–44 恐慌，45–55 中性，56–75 贪婪，76–100 极度贪婪。</li>
+      <li><b>双维度结构（4 + 4）。</b>沿用 CNN 恐慌贪婪框架并针对半导体行业重构，拆为「半导体内部情绪」（板块动能、60 日新高新低强度、个股相对放量广度、SOXL/SOXS 成交额与日内流向）与「宏观与跨资产情绪」（VIX 期限结构、VXN 波动率、SOX 相对中期美债 IEF 避险需求、高收益债利差）两组，各自产出子指数，等权合成总分。</li>
+      <li><b>滚动分位数标准化。</b>每个分项按过去 ${d.params.z_window} 个交易日（约两年）的经验分位数映射到 0–100（50 为两年中位数）。相比正态 z 值映射，能消除波动率、VIX 期限结构、信用利差等高度偏态指标的上下不对称，也避免单次黑天鹅暴跌拉大标准差后污染未来两年的打分尺度。</li>
+      <li><b>去头部绑架与暴跌噪音修正。</b>股价广度改用每只成分股相对自身 20 日均量的归一化成交量，消除 NVDA、INTC 两只高股数成交股占去近一半权重的问题；杠杆资金引入日内收盘资金流向（45% 权重），修正暴跌日散户抄底或止损平仓 SOXL 放量导致的虚高；避险需求改用中期美债 IEF 替代超长久期 TLT，减少利率冲击失真。</li>
+      <li><b>成分股池。</b>当前活跃 ${activeCount} 只（历史回测池共 ${totalCount} 只，含已退市并入的标的以保留历史）：${d.params.constituents.join("、")}。另提供等权中位数与 SOX 的结构分化度，并联动个股看盘页的 16 家核心公司 EPS 盈利预期修正。</li>
     </ol>
   </section>
 
-  <footer>数据来源：Yahoo Finance（行情、期权）、CNN Business（大盘恐慌贪婪指数）。仅供研究，不构成投资建议。</footer>
+  <footer>数据来源：Yahoo Finance（行情、期权、基本面预期）、CNN Business（大盘恐慌贪婪指数）。仅供研究，不构成投资建议。</footer>
   `;
 
-  document.getElementById("gauge").append(gaugeSVG(d.score));
-  document.getElementById("gauge").insertAdjacentHTML("beforeend",
+  const gaugeBox = document.getElementById("gauge");
+  gaugeBox.append(gaugeSVG(d.score));
+  gaugeBox.insertAdjacentHTML("beforeend",
     `<div class="score-big num">${fmt0(d.score)}</div>
-     <div class="score-sub">${pill(d.rating)}<span class="num" style="color:var(--ink-2);font-size:13px">较前日 ${sign((d.score - d.prev.close).toFixed(1))}</span></div>
-     <p class="gauge-note">0 = 极度恐慌 · 100 = 极度贪婪</p>`);
+     <div class="score-sub">
+       ${pill(d.rating)}
+       ${diag ? badge(diag.trend.state, diag.trend.tone) : ""}
+       <span class="num" style="color:var(--ink-2);font-size:13px">较前日 ${sign((d.score - d.prev.close).toFixed(1))}</span>
+     </div>
+     <p class="gauge-note">0 = 极度恐慌 · 100 = 极度贪婪（过去两年滚动分位数）</p>
+     <div class="sub-bars">
+       <div class="sub-bar">
+         <div class="sub-bar-head"><span>半导体内部</span><span><b class="num">${fmt1(d.semi_index)}</b></span></div>
+         <div class="mini-track r-${d.semi_rating || "neutral"}"><i style="width:${d.semi_index ?? 50}%"></i></div>
+       </div>
+       <div class="sub-bar">
+         <div class="sub-bar-head"><span>宏观环境</span><span><b class="num">${fmt1(d.macro_index)}</b></span></div>
+         <div class="mini-track r-${d.macro_rating || "neutral"}"><i style="width:${d.macro_index ?? 50}%"></i></div>
+       </div>
+     </div>`);
 
-  const comps = document.getElementById("comps");
-  comps.innerHTML = d.components.map(c => `
-    <article class="panel comp">
-      <div class="comp-head"><h3>${esc(c.name)}</h3><span class="cnn-name">${esc(c.cnn)}</span></div>
-      <div class="comp-score"><span class="v num">${fmt0(c.score)}</span>${pill(c.rating)}</div>
-      <div class="track" aria-hidden="true">
-        ${ZONES.map(z => `<span class="r-${z.key}" style="flex:${z.to - z.from}"></span>`).join("")}
-        <i class="mark" style="left:${c.score ?? 50}%"></i>
-      </div>
-      <div class="raw"><span>${esc(c.label)}</span><span class="num">${fmtRaw(c)}</span></div>
-      <svg class="spark" data-key="${c.key}" aria-label="${esc(c.name)} 近一年得分"></svg>
-      <div class="spark-cap"><span>一年前</span><span>一周前 ${fmt0(c.week_ago)}</span></div>
-      <p class="desc">${esc(c.desc)}</p>
-    </article>`).join("");
+  renderBacktestTable(d);
+  document.getElementById("bt-tabs").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll("#bt-tabs button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    state.btTab = b.dataset.tab;
+    renderBacktestTable(DATA);
+  });
 
   setupHistory();
   drawSparks();
@@ -439,7 +639,7 @@ function drawSparks() {
 }
 
 /* ---------- history chart ---------- */
-const state = { days: 365, showCnn: true, hover: null };
+const state = { days: 365, showCnn: true, showSub: false, btTab: "21", hover: null };
 
 function setupHistory() {
   const seg = document.getElementById("range");
@@ -457,6 +657,8 @@ function setupHistory() {
   } catch (_) {}
   const cb = document.getElementById("show-cnn");
   if (cb) cb.addEventListener("change", () => { state.showCnn = cb.checked; drawHistory(); });
+  const cbSub = document.getElementById("show-sub");
+  if (cbSub) cbSub.addEventListener("change", () => { state.showSub = cbSub.checked; drawHistory(); });
   drawHistory();
 }
 
@@ -468,10 +670,15 @@ function sliceHistory() {
     cutoff.setDate(cutoff.getDate() - state.days);
     const c = cutoff.toISOString().slice(0, 10);
     start = h.dates.findIndex(d => d >= c);
+    if (start < 0) start = 0;
   }
   const cnnH = DATA.cnn?.history || {};
   return {
-    dates: h.dates.slice(start), idx: h.index.slice(start), sox: h.sox.slice(start),
+    dates: h.dates.slice(start),
+    idx: h.index.slice(start),
+    semi: (h.semi || []).slice(start),
+    macro: (h.macro || []).slice(start),
+    sox: h.sox.slice(start),
     cnn: h.dates.slice(start).map(d => cnnH[d] ?? null),
   };
 }
@@ -516,8 +723,11 @@ function drawHistory() {
   const n = s.dates.length;
   const x = i => M.l + (W - M.l - M.r) * (n > 1 ? i / (n - 1) : 0);
   const showCnn = state.showCnn && DATA.cnn;
+  const showSub = state.showSub && s.semi.length === n && s.macro.length === n;
   document.getElementById("tip").hidden = true;
   const lg = document.getElementById("lg-cnn"); if (lg) lg.hidden = !showCnn;
+  const lgS = document.getElementById("lg-semi"); if (lgS) lgS.hidden = !showSub;
+  const lgM = document.getElementById("lg-macro"); if (lgM) lgM.hidden = !showSub;
 
   // index chart
   const svgI = document.getElementById("chart-idx");
@@ -536,6 +746,10 @@ function drawHistory() {
   }
   for (const t of xTicks(s.dates, x)) {
     const tt = el("text", { x: x(t.i), y: HI - 5, "text-anchor": "middle" }, ax); tt.textContent = t.label;
+  }
+  if (showSub) {
+    el("path", { d: linePath(s.semi, x, yI), fill: "none", stroke: "var(--semi-c)", "stroke-width": 1.4, opacity: .85 }, svgI);
+    el("path", { d: linePath(s.macro, x, yI), fill: "none", stroke: "var(--macro-c)", "stroke-width": 1.4, opacity: .85 }, svgI);
   }
   if (showCnn) el("path", { d: linePath(s.cnn, x, yI), fill: "none", stroke: "var(--cnn)", "stroke-width": 1.5, "stroke-dasharray": "4 3", opacity: .9 }, svgI);
   el("path", { d: linePath(s.idx, x, yI), fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-linejoin": "round" }, svgI);
@@ -586,9 +800,12 @@ function drawHistory() {
     const cv = showCnn ? s.cnn[i] : null;
     dotC.setAttribute("visibility", cv == null ? "hidden" : "visible");
     if (cv != null) { dotC.setAttribute("cx", xi); dotC.setAttribute("cy", yI(cv)); }
+    const sv = s.semi[i], mv = s.macro[i];
     tip.innerHTML = `<div class="d">${s.dates[i]}</div>
-      <div class="row">半导体指数 <b>${fmt1(s.idx[i])}</b></div>
+      <div class="row">综合指数 <b>${fmt1(s.idx[i])}</b></div>
       <div class="row">情绪 ${pill(rating(s.idx[i]))}</div>
+      ${sv != null ? `<div class="row">行业内部 <b>${fmt1(sv)}</b></div>` : ""}
+      ${mv != null ? `<div class="row">宏观环境 <b>${fmt1(mv)}</b></div>` : ""}
       ${cv != null ? `<div class="row">CNN 指数 <b>${fmt1(cv)}</b></div>` : ""}
       <div class="row">SOX <b>${s.sox[i].toLocaleString("en-US", { maximumFractionDigits: 0 })}</b></div>`;
     tip.hidden = false;
@@ -636,11 +853,30 @@ let learn = false;        // 连续观察到的相邻两份数据才用来学习
 let misses = 0, apiBlockedUntil = 0, pollTimer = null, lastPagesPoll = 0;
 
 function mergeLive(base, live) {
-  const out = { ...live };
-  const h = { dates: [...base.history.dates], index: [...base.history.index], sox: [...base.history.sox] };
+  const out = {
+    ...live,
+    forward: live.forward || base.forward,
+    events: live.events || base.events,
+    revisions: live.revisions || base.revisions,
+    stocks_url: live.stocks_url || base.stocks_url,
+  };
+  const h = {
+    dates: [...base.history.dates],
+    index: [...base.history.index],
+    semi: [...(base.history.semi || [])],
+    macro: [...(base.history.macro || [])],
+    sox: [...base.history.sox],
+  };
   const n = h.dates.length - 1, L = live.last;
-  if (h.dates[n] === L.date) { h.index[n] = L.index; h.sox[n] = L.sox; }
-  else if (L.date > h.dates[n]) { h.dates.push(L.date); h.index.push(L.index); h.sox.push(L.sox); }
+  if (h.dates[n] === L.date) {
+    h.index[n] = L.index; h.sox[n] = L.sox;
+    if (h.semi.length === h.dates.length) h.semi[n] = L.semi ?? h.semi[n];
+    if (h.macro.length === h.dates.length) h.macro[n] = L.macro ?? h.macro[n];
+  } else if (L.date > h.dates[n]) {
+    h.dates.push(L.date); h.index.push(L.index); h.sox.push(L.sox);
+    if (h.semi.length) h.semi.push(L.semi ?? null);
+    if (h.macro.length) h.macro.push(L.macro ?? null);
+  }
   out.history = h;
   const sameDay = base.as_of === live.as_of;
   out.components = live.components.map(c => {
@@ -732,6 +968,20 @@ async function tick() {
   pollTimer = setTimeout(tick, delay * 1000);
 }
 
+async function loadStocksRevisions() {
+  const url = BASE?.stocks_url;
+  if (!url) return;
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!d?.revisions) return;
+    REVISIONS = { ...d.revisions, updated: d.fundamentals_updated };
+    const card = document.getElementById("rev-card");
+    if (card && DATA) card.outerHTML = renderRevCard(DATA);
+  } catch (_) {}
+}
+
 render();
 updateMarket();
 if (DATA) {
@@ -740,6 +990,7 @@ if (DATA) {
     .observe(document.getElementById("app"));
   setInterval(updateMarket, 30000);
   if (location.protocol.startsWith("http")) {
+    loadStocksRevisions();
     tick();
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { misses = 0; learn = false; tick(); } });
   }
