@@ -8,7 +8,7 @@
 
 环境变量 FORCE=true 时无论什么时间都更新一次（手动触发用）。
 个股看盘的基本面和新闻抓取较慢（1–3 分钟），放在工作流里单独的 stocks 任务（stocks.py --ci），不拖慢指数更新。
-结果通过 GITHUB_OUTPUT 输出 live、pages、commit、save_cache（true/false）。
+结果通过 GITHUB_OUTPUT 输出 live、pages、save_cache（true/false）。
 """
 
 import json
@@ -30,9 +30,8 @@ FINAL_HISTORY = m.DATA / "semi_fgi_history.csv"
 
 
 def last_final_date() -> str | None:
-    if not FINAL_HISTORY.exists():
-        return None
-    return pd.read_csv(FINAL_HISTORY, usecols=["date"])["date"].max()
+    history = m.read_published()
+    return str(history.index[-1].date()) if not history.empty else None
 
 
 def decide(now: pd.Timestamp, force: bool) -> str:
@@ -44,24 +43,34 @@ def decide(now: pd.Timestamp, force: bool) -> str:
         if after_close and (last_final_date() or "") < st["date"]:
             return "final"
     if force:
-        return "intraday" if st["state"] == "open" else "final"
+        return "refresh"  # 盘前、休市和手动重跑只更新重算系列
     return "skip"
 
 
 def slim(p: dict) -> dict:
-    """网页轮询用的精简版：去掉整段历史、回测表和各分项的走势，只留最新一个点，约 7 KB。"""
-    live = {k: v for k, v in p.items() if k not in ("history", "forward", "events", "revisions")}
-    live["components"] = [{k: v for k, v in c.items() if k != "spark"} for c in p["components"]]
+    """网页轮询用的精简版：去掉整段历史、回测表和各分项的走势，只留最新一个点，含分项图线的最新值。"""
+    live = {k: v for k, v in p.items() if k not in ("history", "forward", "events", "revisions", "published")}
+    live["components"] = []
+    for c in p["components"]:
+        item = {k: v for k, v in c.items() if k not in ("spark", "charts")}
+        item["chart_last"] = [{label: line[-1] for label, line in chart["series"].items()}
+                              for chart in c["charts"]]
+        live["components"].append(item)
     if p.get("cnn"):
         cnn = dict(p["cnn"])
         hist = cnn.pop("history", {})
         last = max(hist) if hist else None
         cnn["last"] = {"date": last, "value": hist[last]} if last else None
         live["cnn"] = cnn
+    published = p.get("published", {})
+    live["published_last"] = published.get("points", {}).get(p["as_of"])
+    if live["published_last"]:
+        live["published_stats"] = {k: published[k] for k in ("forward", "events")}
     h = p["history"]
     live["last"] = {
         "date": h["dates"][-1],
         "index": h["index"][-1],
+        "coverage": h["coverage"][-1],
         "semi": h["semi"][-1],
         "macro": h["macro"][-1],
         "sox": h["sox"][-1],
@@ -97,10 +106,12 @@ def main() -> None:
     mode = decide(now, force)
     print(f"{now.tz_convert(m.ET):%Y-%m-%d %H:%M} ET  模式: {mode}")
     if mode == "skip":
-        set_output(live=False, pages=False, commit=False, save_cache=False)
+        set_output(live=False, pages=False, save_cache=False)
         return
 
-    payload = m.run(options=(mode == "final"))
+    pause = m.CACHE.with_name("occ_retry_after.txt")
+    previous_pause = pause.read_text() if pause.exists() else None
+    payload = m.run(options=(mode == "final"), publish_close=(mode == "final"))
 
     live = slim(payload)
     live["quotes"] = quotes(m.LAST_DF)
@@ -114,12 +125,13 @@ def main() -> None:
     # 个股看盘页不内嵌数据：打开时读 stocks 分支上的 stocks.json（由工作流里的 stocks 任务刷新）
     (SITE / "stocks.html").write_text(stocks.render(None, {
         "stocks_url": os.environ.get("STOCKS_URL"), "live_url": os.environ.get("LIVE_URL")}), encoding="utf-8")
-    if mode == "final":
+    if mode in ("final", "refresh") and payload["market"]["state"] != "open":
         m.DATA.mkdir(exist_ok=True)
         shutil.copy(m.OUT / "semi_fgi_history.csv", FINAL_HISTORY)
     pages = force or mode == "final" or now.minute % PAGES_EVERY < PAGES_WINDOW
     fresh = m.LAST_LOAD.get("full") and m.LAST_LOAD.get("complete")
-    set_output(live=True, pages=pages, commit=(mode == "final"), save_cache=bool(fresh))
+    pause_changed = pause.exists() and pause.read_text() != previous_pause
+    set_output(live=True, pages=pages, save_cache=bool(fresh or pause_changed))
 
 
 if __name__ == "__main__":

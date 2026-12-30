@@ -6,7 +6,7 @@ name: 更新指数
 # 改了代码或网页模板后推送到 main，会立即重新计算并发布一次。
 on:
   schedule:
-    - cron: "*/15 13-21 * * 1-5"
+    - cron: "*/15 13-22 * * 1-5"
   workflow_dispatch:
     inputs:
       force:
@@ -15,7 +15,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: [semi_fgi.py, ci.py, stocks.py, template.html, template_stocks.html, requirements.txt, .github/workflows/update.yml]
+    paths: [semi_fgi.py, sector_signals.py, ci.py, stocks.py, template.html, template_stocks.html, requirements.txt, .github/workflows/update.yml]
 
 permissions:
   contents: write
@@ -31,15 +31,17 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # 新触发的运行直接取代还没算完的旧运行：数据只要最新的。收盘版如果被中途取代，下一次触发会重做
+    # 允许当前发布完成，排队的后续任务读取最新 main，避免重复冻结同一天。
     concurrency:
       group: update
-      cancel-in-progress: true
+      cancel-in-progress: false
     outputs:
       live: ${{ steps.run.outputs.live }}
       pages: ${{ steps.run.outputs.pages }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
 
       - id: py
         uses: actions/setup-python@v6
@@ -55,6 +57,10 @@ jobs:
 
       - if: steps.venv.outputs.cache-hit != 'true'
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt
+
+      - name: 校验计分与数据更新
+        if: github.event_name == 'push'
+        run: .venv/bin/python -m unittest -q
 
       - id: day
         run: echo "date=$(TZ=America/New_York date +%F)" >> "$GITHUB_OUTPUT"
@@ -80,26 +86,22 @@ jobs:
           path: cache
           key: prices-${{ steps.day.outputs.date }}-${{ github.run_id }}
 
-      # 网页读的就是这个分支上的 live.json。每次用一个新的单独提交强制覆盖，分支不积累历史
-      - name: 推送最新数据到 live 分支
+      # 首次收盘快照和 live 同一次原子推送。main 只允许快进，失败就由下一轮重试。
+      - name: 发布 live 并保存独立数据源与首次收盘历史
         if: steps.run.outputs.live == 'true'
-        working-directory: live
         run: |
-          git init -q -b live
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add live.json
-          git commit -q -m "live $(date -u +%FT%TZ)"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live
-
-      - name: 提交收盘数据
-        if: steps.run.outputs.commit == 'true'
-        run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
-          git diff --cached --quiet || git commit -m "收盘数据 ${{ steps.day.outputs.date }}"
-          git pull --rebase && git push
+          git diff --cached --quiet || git commit -m "更新指数数据 ${{ steps.day.outputs.date }}"
+          # 临时索引只放 live.json，不把主分支的源码带入 live。
+          live_index="$RUNNER_TEMP/live-$GITHUB_RUN_ID.index"
+          blob=$(git hash-object -w live/live.json)
+          GIT_INDEX_FILE="$live_index" git update-index --add --cacheinfo "100644,$blob,live.json"
+          tree=$(GIT_INDEX_FILE="$live_index" git write-tree)
+          live_commit=$(git commit-tree "$tree" -m "live $(date -u +%FT%TZ)")
+          git push --atomic origin HEAD:refs/heads/main "+$live_commit:refs/heads/live"
 
       - if: steps.run.outputs.pages == 'true'
         uses: actions/upload-pages-artifact@v4
