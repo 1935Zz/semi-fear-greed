@@ -155,6 +155,19 @@ class SectorSignalsTest(unittest.TestCase):
             self.assertLessEqual(get.call_count, 2)
             self.assertTrue((cache.parent / "occ_retry_after.txt").exists())
 
+    def test_occ_read_timeout_cools_down_and_keeps_data(self):
+        self.assertGreaterEqual(sector.OCC_TIMEOUT[1], 40)  # OCC 正常响应约 20 秒
+        day = pd.Timestamp("2026-12-28")
+        with tempfile.TemporaryDirectory() as d, patch.object(sector, "fetch_occ",
+                side_effect=requests.ReadTimeout("test")) as get:
+            seed, cache = Path(d)/"seed.csv", Path(d)/"cache.csv"
+            pd.DataFrame([dict(date="2026-12-24", ticker="MU", put_volume=3, call_volume=4)]).to_csv(seed, index=False)
+            for _ in range(2):
+                out = sector.load_putcall(seed, cache, day, sessions=pd.DatetimeIndex([day]))
+                self.assertEqual(out.date.tolist(), ["2026-12-24"])
+            self.assertLessEqual(get.call_count, 2)  # 不原地重试，暂缓期内也不再请求
+            self.assertTrue((cache.parent / "occ_retry_after.txt").exists())
+
     def test_occ_saved_without_yahoo(self):
         with tempfile.TemporaryDirectory() as d, patch.object(m, "OUT", Path(d)), \
              patch.object(m, "PUTCALL_OCC", Path(d)/"occ.csv"):

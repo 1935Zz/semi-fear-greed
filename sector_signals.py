@@ -22,6 +22,8 @@ VX_MAX_SPAN = 265  # 最近 265 个交易日内至少有 252 个真实观测
 RELATIVE_WINDOW = 60
 VXSMH_URL = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VXSMH_History.csv"
 OCC_URL = "https://marketdata.theocc.com/volume-query"
+# 实测日报和月报都要约 20 秒才开始返回，与文件大小无关
+OCC_TIMEOUT = (10, 45)
 OPTION_STOCKS = ("NVDA", "AMD", "AVGO", "MU", "INTC", "TSM", "MRVL", "QCOM")
 
 
@@ -158,7 +160,7 @@ def fetch_occ(ticker: str, day: pd.Timestamp) -> pd.DataFrame:
     """按月报表，一次返回 day 所在月份截至 day 的每日成交量。"""
     params = dict(reportDate=day.strftime("%Y%m%d"), format="csv", volumeQueryType="O", symbolType="U",
                   symbol=ticker, reportType="M", productKind="ALL", porc="BOTH")
-    resp = requests.get(OCC_URL, params=params, timeout=(4, 10))
+    resp = requests.get(OCC_URL, params=params, timeout=OCC_TIMEOUT)
     resp.raise_for_status()
     return read_occ(resp.text)
 
@@ -245,7 +247,8 @@ def load_putcall(seed: Path, cache: Path, through: pd.Timestamp, *,
                 return result if not result.empty else None
             except (requests.RequestException, ValueError, KeyError) as exc:
                 status = getattr(getattr(exc, "response", None), "status_code", None)
-                if status in (403, 429):
+                # 被拒绝或等满读超时都说明上游暂不可用，整批停下，稍后再试
+                if status in (403, 429) or isinstance(exc, requests.ReadTimeout):
                     stopped.set()
                 transient = isinstance(exc, (requests.Timeout, requests.ConnectionError)) or (
                     status is not None and 500 <= status < 600)
