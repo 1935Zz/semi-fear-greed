@@ -564,6 +564,7 @@ function render() {
       <span>费城半导体指数 SOX <b class="num">${d.sox_last.toLocaleString("en-US", { maximumFractionDigits: 2 })}</b>
         <b class="num ${soxChg >= 0 ? "up" : "down"}">${sign(soxChg.toFixed(2))}%</b></span>
       <span id="market"></span>
+      <a class="nav" href="relative_strength.html">个股相对强度 →</a>
       <a class="nav" href="stocks.html">个股看盘 →</a>
     </div>
   </header>

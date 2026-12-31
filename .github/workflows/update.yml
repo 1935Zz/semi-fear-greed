@@ -15,7 +15,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: [semi_fgi.py, sector_signals.py, ci.py, stocks.py, template.html, template_stocks.html, requirements.txt, .github/workflows/update.yml]
+    paths: [semi_fgi.py, sector_signals.py, ci.py, stocks.py, relative_strength.py, template.html, template_stocks.html, template_relative_strength.html, requirements.txt, .github/workflows/update.yml]
 
 permissions:
   contents: write

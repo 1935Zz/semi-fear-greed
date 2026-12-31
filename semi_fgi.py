@@ -939,12 +939,13 @@ RATING_CN = {"extreme_fear": "极度恐慌", "fear": "恐慌", "neutral": "中�
              "greed": "贪婪", "extreme_greed": "极度贪婪"}
 
 
-def run(options: bool = True, cnn: bool = True, *, publish_close: bool = False) -> dict:
+def run(options: bool = True, cnn: bool = True, *, publish_close: bool = False,
+        extra_tickers: tuple[str, ...] = ()) -> dict:
     OUT.mkdir(exist_ok=True)
     market = market_status()
     print("下载行情 …")
     global LAST_DF
-    df = LAST_DF = load_prices(MARKET + CONSTITUENTS)
+    df = LAST_DF = load_prices(list(dict.fromkeys([*MARKET, *CONSTITUENTS, *extra_tickers])))
     sessions = trading_rows(df).index
     as_of = sessions[-1].strftime("%Y-%m-%d")
     today_pending = as_of == market["date"] and market["state"] != "closed"

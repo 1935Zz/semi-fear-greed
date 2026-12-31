@@ -58,11 +58,20 @@ EPS 实际与预期、估值相对同行中位数、EPS 一致预期的变化、
   两个页面同时开着时，GitHub API 用量合计每小时约 45 次。
 - 本地：`.venv/bin/python stocks.py` 生成 `output/stocks.html`（数据内嵌），`--news-only` 只刷新新闻。
 
+### 个股相对强度
+
+[打开相对强度页](https://1935zz.github.io/semi-fear-greed/relative_strength.html)。与个股看盘共用 16 家公司，可选择 SOX、标普 500、纳斯达克综合指数或纳斯达克 100。热力图支持 20、60、126、252 个交易日，也可切换到每日数值、多周期或四基准对比。点击股票代码查看走势。
+
+- 默认按 Beta 调整。每只股票对每个基准分别用前 126 个交易日的成对收益估算 Beta，不使用当天涨跌估计当天 Beta。每日超额为个股日收益减去 Beta × 基准日收益，区间超额为每日差值之和。
+- 直接比较用个股与基准同期涨跌幅之差。两种口径都以百分点计。价格按 SOX 的交易日期对齐，未上市、缺少行情或 Beta 样本不足时显示空值。
+- 网页复用指数更新任务中的行情，随 Pages 发布，盘中约每 15 分钟更新，页面打开后可手动刷新。本地运行 `.venv/bin/python relative_strength.py` 可独立生成离线快照。
+
 ## 输出
 
 | 文件 | 内容 |
 |---|---|
 | `output/semi_fgi.html` | 仪表盘：仪表、历史读数、CNN 对照、走势图、6 个行业分项大图、分区回测、期权快照 |
+| `output/relative_strength.html` | 内嵌个股相对强度、四个基准及历史 Beta 的本地快照 |
 | `output/semi_fgi.json` | 仪表盘使用的全部数据（完整历史与盘中备用数据） |
 | `output/semi_fgi_history.csv` | 每日综合指数、各分项得分和原始值 |
 | `data/semi_fgi_history.csv` | 按最新数据重算的收盘历史，补数后允许修订 |

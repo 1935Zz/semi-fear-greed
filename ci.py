@@ -20,6 +20,7 @@ import pandas as pd
 
 import semi_fgi as m
 import stocks
+import relative_strength as rs
 
 FINAL_DELAY = pd.Timedelta(minutes=15)   # 收盘后等 Yahoo 的日线数据定稿
 PAGES_EVERY = 15                         # 盘中每隔多少分钟发布一次 GitHub Pages
@@ -111,7 +112,9 @@ def main() -> None:
 
     pause = m.CACHE.with_name("occ_retry_after.txt")
     previous_pause = pause.read_text() if pause.exists() else None
-    payload = m.run(options=(mode == "final"), publish_close=(mode == "final"))
+    # 复用行情下载与缓存，额外基准仅供相对强度页使用。
+    payload = m.run(options=(mode == "final"), publish_close=(mode == "final"),
+                    extra_tickers=tuple(rs.BENCHMARKS) + tuple(stocks.TICKERS))
 
     live = slim(payload)
     live["quotes"] = quotes(m.LAST_DF)
@@ -129,6 +132,8 @@ def main() -> None:
         m.DATA.mkdir(exist_ok=True)
         shutil.copy(m.OUT / "semi_fgi_history.csv", FINAL_HISTORY)
     pages = force or mode == "final" or now.minute % PAGES_EVERY < PAGES_WINDOW
+    if pages:
+        rs.write_page(rs.build_data(m.LAST_DF, payload["market"]), SITE, online=True)
     fresh = m.LAST_LOAD.get("full") and m.LAST_LOAD.get("complete")
     pause_changed = pause.exists() and pause.read_text() != previous_pause
     set_output(live=True, pages=pages, save_cache=bool(fresh or pause_changed))

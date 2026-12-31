@@ -247,7 +247,10 @@ function render() {
       <div class="eyebrow">US Semiconductors · Stocks</div>
       <h1>半导体个股看盘</h1>
     </div>
-    <a class="nav" href="./">← 恐慌贪婪指数</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="nav" href="${location.protocol === 'file:' ? 'semi_fgi.html' : './'}">← 恐慌贪婪指数</a>
+      <a class="nav" href="relative_strength.html">个股相对强度 →</a>
+    </div>
     <div class="meta" style="flex-basis:100%">
       <span>价格 <span class="num" id="price-time">${fmtTime(DATA.price_time || DATA.generated_at)}</span></span>
       <span>基本面 <span class="num">${fmtTime(DATA.fundamentals_updated)}</span></span>
